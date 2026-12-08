@@ -178,8 +178,8 @@ const GOOGLE_REVIEWS = 'https://www.google.com/search?q=Masters+Golf+Cars+Bellev
 
 	<!-- PROOF STRIP -->
 	<section class="proof">
-		{[['star','4.9 on Google','From 93 customer reviews'],['award','Since 1999','Family run in Belleview'],['key','300+ carts','In the rental fleet'],['shield','Authorized dealer','Club Car, Yamaha, E-Z-GO']].map(([i,b,s]) => (
-			<div class="row" style="gap:18px"><Ring name={i} /><div class="stack" style="gap:4px"><div class="fd pbig">{b}</div><div class="small">{s}</div></div></div>
+		{[['star','Google reviews','Read customer reviews'],['award','Since 1999','Family run in Belleview'],['key','300+ carts','In the rental fleet'],['shield','Authorized dealer','Club Car, Yamaha, E-Z-GO']].map(([i,b,s]) => (
+			<div class="row" style="gap:18px"><Ring name={i} /><div class="stack" style="gap:4px"><div class="fd pbig" data-google-rating={i === "star" ? "summary" : undefined}>{b}</div><div class="small" data-google-count={i === "star" ? "" : undefined}>{s}</div></div></div>
 		))}
 	</section>
 
@@ -269,7 +269,7 @@ const GOOGLE_REVIEWS = 'https://www.google.com/search?q=Masters+Golf+Cars+Bellev
 				<div class="stack" style="gap:14px">
 					<span class="label">How far do you want to go?</span>
 					<div class="rng-grid">
-						{[['24 mi','60Ah','Everyday power',false],['50 mi','105Ah','Extended range',true],['70 mi','160Ah','Maximum freedom',false]].map(([mi,ah,lab,hot]) => (
+						{[['24 mi','60Ah','Everyday power',false],['50 mi','105Ah','Extended range',true],['70 mi','168 Ah','Maximum freedom',false]].map(([mi,ah,lab,hot]) => (
 							<div class:list={['rng', { hot }]}><span class="fd mi">{mi}</span><span class="ah">{ah}{hot ? ' · Most popular' : ''}</span><span class="small">{lab}</span></div>
 						))}
 					</div>
@@ -328,7 +328,7 @@ const GOOGLE_REVIEWS = 'https://www.google.com/search?q=Masters+Golf+Cars+Bellev
 			<a href={GOOGLE_REVIEWS} rel="noopener" target="_blank" class="rev-link"><span>Read all reviews on Google</span><Icon name="arrow" size={18} /></a>
 		</div>
 		<div class="rev-grid">
-			<div class="rev-score on-dark"><div class="stack" style="gap:12px"><div class="fd" style="font-size:88px;line-height:.95">4.9</div><Stars /></div><div class="small">Average from 93 Google reviews</div></div>
+			<div class="rev-score on-dark"><div class="stack" style="gap:12px"><div class="fd" data-google-rating="score" style="font-size:88px;line-height:.95" hidden></div><Stars /></div><div class="small" data-google-count>Read customer reviews on Google</div><span data-google-attribution translate="no" hidden>Google Maps</span></div>
 			{REVIEWS.map((r) => (
 				<div class="review"><div class="stack" style="gap:18px"><Stars /><p class="quote">"{r.q}"</p></div><div class="who"><strong>{r.who}</strong><br /><span class="small">{r.where}</span></div></div>
 			))}
@@ -533,4 +533,32 @@ const GOOGLE_REVIEWS = 'https://www.google.com/search?q=Masters+Golf+Cars+Bellev
 			setTimeout(() => (main.elements.namedItem('name') as HTMLInputElement).focus({ preventScroll: true }), 500);
 		});
 	}
+</script>
+
+<script>
+  async function updateGoogleReviews() {
+    try {
+      const response = await fetch('/.netlify/functions/google-review-summary');
+      if (!response.ok) return;
+      const { rating, count } = await response.json();
+      if (!Number.isFinite(rating) || !Number.isSafeInteger(count)) return;
+      const reviewCount = new Intl.NumberFormat('en-US').format(count);
+      document.querySelectorAll<HTMLElement>('[data-google-rating]').forEach(element => {
+        element.textContent = element.dataset.googleRating === 'summary'
+          ? rating.toFixed(1) + ' on Google Maps'
+          : rating.toFixed(1);
+        element.hidden = false;
+      });
+      document.querySelectorAll('[data-google-count]').forEach(element => {
+        element.textContent = 'From ' + reviewCount + (count === 1 ? ' customer review' : ' customer reviews');
+      });
+      document.querySelectorAll<HTMLElement>('[data-google-attribution]').forEach(element => {
+        element.hidden = false;
+      });
+    } catch {
+      // Keep the link to Google reviews available when the summary cannot load.
+    }
+  }
+
+  void updateGoogleReviews();
 </script>
